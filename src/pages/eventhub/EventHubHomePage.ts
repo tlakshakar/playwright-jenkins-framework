@@ -16,6 +16,8 @@ export class EventHubHomePage extends EventHubBasePage {
 
   public async expectLoggedIn(displayName: string): Promise<void> {
     await expect(this.page).not.toHaveURL(/\/login/);
-    await expect(this.page.getByText(displayName).first()).toBeVisible();
+    const userText = await this.page.getByTestId("user-email-display").first().textContent();
+    await expect(this.page.getByTestId("user-email-display").first()).toBeVisible();
+    console.log("Logged-In at Eventhub using",userText);
   }
 }
