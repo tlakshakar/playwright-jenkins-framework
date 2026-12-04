@@ -14,8 +14,9 @@ def runCmd(String command) {
     }
 }
 
-// Install the project's libraries. The browser is installed only when withBrowser = true
-// (we do that ONE time, in stage "Prepare once").
+// Install the project's libraries. The browser is installed only when withBrowser = true.
+// Normally the browser is ALREADY installed on the Jenkins computer (docs/JENKINS_SETUP.md, Step 3.4),
+// so we pass false. It is only true when someone ticks INSTALL_BROWSER on the build page.
 def installDependencies(boolean withBrowser) {
     if (fileExists('package-lock.json')) {
         runCmd('npm ci')            // strict, repeatable install
@@ -46,8 +47,13 @@ pipeline {
     parameters {
         choice(
             name: 'SHARDS',
-            choices: ['3', '2', '1'],
+            choices: ['5', '4', '3', '2', '1'],
             description: 'How many groups to split the tests into. We have 5 test files, so more than 5 gives no extra speed. 1 = no splitting.'
+        )
+        booleanParam(
+            name: 'INSTALL_BROWSER',
+            defaultValue: false,
+            description: 'Leave UNTICKED. Chromium is already installed on the Jenkins computer. Tick it once only after the Playwright version in package.json changed.'
         )
         choice(
             name: 'PROJECT',
@@ -59,15 +65,9 @@ pipeline {
     environment {
         CI                       = 'true'  // CI settings in playwright.config.ts (retries, forbidOnly)
         WORKERS                  = '1'     // browsers per shard. Several shards already run side by side
-        // The browser is installed ONCE (stage "Prepare once") into Playwright's default folder for the
-        // Jenkins user. Every shard on that computer then reuses it, so nothing is downloaded again.
-        // Optional: to choose the folder yourself, remove the // on the next line and use your own path.
-        // PLAYWRIGHT_BROWSERS_PATH = 'C:\\playwright-browsers'
-        CLIENT_BASE_URL          = 'https://rahulshettyacademy.com'
-        CLIENT_API_URL           = 'https://rahulshettyacademy.com/api/ecom'
-        EVENTHUB_BASE_URL        = 'https://eventhub.rahulshettyacademy.com'
-        EVENTHUB_API_URL         = 'https://api.eventhub.rahulshettyacademy.com/api'
-        EVENTHUB_DISPLAY_NAME    = 'Tony Stark'
+        // The Chromium browser is installed ONE time on the Jenkins computer, in the folder named by the
+        // Jenkins setting PLAYWRIGHT_BROWSERS_PATH (Manage Jenkins > System > Global properties).
+        // The pipeline never downloads it. It only checks that it is there. See docs/JENKINS_SETUP.md, Step 3.4.
     }
 
     // Optional nightly run on weekdays. Remove the // to switch it on.
@@ -75,17 +75,18 @@ pipeline {
 
     stages {
 
-        // Runs ONE time per build. Installs the libraries and the Chromium browser.
-        // It also remembers WHICH computer it used, so all shards run on that same computer
-        // and find the browser already there.
-        stage('Prepare once') {
+        // Runs ONE time per build. Installs the libraries and CHECKS that Chromium is already on this
+        // computer (no browser download). It also remembers WHICH computer it used,
+        // so all shards run on that same computer.
+        stage('Check setup once') {
             agent any
             steps {
                 nodejs('NodeJS-22') {
                     checkout scm
                     script {
-                        installDependencies(true)          // true = also install the browser
-                        env.BROWSER_NODE = env.NODE_NAME   // remember this computer
+                        installDependencies(params.INSTALL_BROWSER)
+                        runCmd('node scripts/check-browser.js')   // stops with a clear message if Chromium is missing
+                        env.BROWSER_NODE = env.NODE_NAME           // remember this computer
                     }
                 }
             }
@@ -101,14 +102,14 @@ pipeline {
                     for (int i = 1; i <= total; i++) {
                         def shard = i   // keep this branch's own number
                         branches["Shard ${shard} of ${total}"] = {
-                            // Free executor on the SAME computer as "Prepare once" (its own workspace folder)
+                            // Free executor on the SAME computer as "Check setup once" (its own workspace folder)
                             node(env.BROWSER_NODE) {
                                 nodejs('NodeJS-22') {
                                     checkout scm
                                     // Remove results left over from an older build
                                     dir('blob-report') { deleteDir() }
                                     dir('test-results') { deleteDir() }
-                                    installDependencies(false)   // libraries only. Browser is already installed
+                                    installDependencies(false)   // libraries only. Chromium is already on the computer
 
                                     withCredentials([
                                         usernamePassword(credentialsId: 'client-app-credentials',

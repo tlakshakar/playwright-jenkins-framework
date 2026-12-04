@@ -135,6 +135,34 @@ The Jenkins computer needs internet access to download Node.js, npm libraries an
 ### 3.3 Check the other plugins
 **Manage Jenkins** > **Plugins** > **Installed plugins**. Make sure these exist (they come with "suggested plugins"): **Git**, **Pipeline**, **Credentials Binding**, **Timestamper**, **JUnit**. If one is missing, install it from **Available plugins**.
 
+### 3.4 Install Chromium on the Jenkins computer ONE time
+
+Yes, Chromium can live permanently on the Jenkins computer. You install it once by hand. Builds never download it again. The pipeline only **checks** that it is there.
+
+**Why a fixed folder?** Playwright keeps browsers in one folder. If you do not choose it, the folder depends on which Windows user runs Jenkins, which is confusing. A fixed folder removes the guesswork.
+
+**Windows (steps):**
+1. Create the folder `C:\playwright-browsers`.
+2. Tell Jenkins about it: **Manage Jenkins** > **System** > scroll to **Global properties** > tick **Environment variables** > **Add**:
+   - **Name:** `PLAYWRIGHT_BROWSERS_PATH`
+   - **Value:** `C:\playwright-browsers`
+   - **Save**.
+3. Open a **cmd** window inside your project folder (the copy on the Jenkins computer) and run:
+   ```
+   set PLAYWRIGHT_BROWSERS_PATH=C:\playwright-browsers
+   npm install
+   npx playwright install chromium
+   node scripts/check-browser.js
+   ```
+   The last line must print `Chromium found: ...`.
+4. Make sure the Jenkins service user can **read** `C:\playwright-browsers` (the default LocalSystem account can).
+
+**Mac or Linux:** the same idea, with `export PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers` (create the folder and give the Jenkins user access). On Linux also run `sudo npx playwright install-deps chromium` once, which installs the system libraries the browser needs.
+
+**When do I repeat this?** Each Playwright version needs its own matching browser build. If you change the `@playwright/test` version in `package.json`, the check stage will stop with a clear message. Fix it by either repeating step 3, or running the build once with the **INSTALL_BROWSER** box ticked.
+
+**Several Jenkins computers (agents)?** Repeat steps 1 to 3 on each one, and add the same `PLAYWRIGHT_BROWSERS_PATH` setting to that agent (**Manage Jenkins** > **Nodes** > the agent > **Configure** > **Node Properties** > **Environment variables**). Another option is a Docker agent made from the official Playwright image, which already contains the browsers.
+
 ---
 
 ## STEP 4: Store the passwords in Jenkins Credentials
@@ -244,8 +272,8 @@ The Jenkinsfile runs the tests in **shards** (groups) at the same time. The idea
 | `options { ... }` | Timestamps, 30-minute limit, keep 20 builds, **one build at a time** (the shared cart/account would clash otherwise) |
 | `parameters` | `SHARDS` (how many groups, default 5) and `PROJECT` (all / client-app / eventhub-app) |
 | `environment { ... }` | Non-secret settings. `CI=true` switches on retries; `WORKERS=1` is one browser per shard |
-| `Prepare once` | Runs ONE time. Gets the code, installs libraries and the Chromium browser, and remembers which computer it used |
-| `Shard 1 of 5 ... Shard 5 of 5` | Run on that same computer. Each one: get code, install libraries only (browser is already there), load the two credentials, run its share with `--shard=N/5` and save a small result file |
+| `Check setup once` | Runs ONE time. Gets the code, installs libraries and **checks** that Chromium is already on the computer (it never downloads it). Remembers which computer it used |
+| `Shard 1 of 5 ... Shard 5 of 5` | Run on that same computer. Each one: get code, install libraries only (Chromium is already there), load the two credentials, run its share with `--shard=N/5` and save a small result file |
 | `Merge reports` | Collects all result files into ONE HTML report and ONE JUnit file, runs the type check, publishes in Jenkins |
 
 **Before your first build, set the Jenkins "Number of executors" to 5** (Manage Jenkins > Nodes > Built-In Node > Configure). Otherwise the shards wait in a queue.
@@ -268,7 +296,7 @@ No code change was needed: `TestConfig.ts` reads environment variables, and loca
 | `Missing setting "CLIENT_EMAIL"` | Credentials were not loaded: check the Credentials IDs and that the build used the `Run tests` stage |
 | `npm ci` can only install with an existing package-lock.json | Run `npm install` locally, commit and push `package-lock.json` |
 | Git error "Authentication failed" | Use a personal access token as the password in the job's Git credentials |
-| `Executable doesn't exist` or browser errors | The **Install browser** stage failed. Check internet access on the Jenkins computer and re-run |
+| `Chromium is NOT installed on this computer` or `Executable doesn't exist` | Do Step 3.4 (install Chromium once), check the `PLAYWRIGHT_BROWSERS_PATH` setting, or run once with **INSTALL_BROWSER** ticked |
 | Linux only: "missing dependencies / libgbm / libnss" | The Linux machine lacks browser libraries. Ask an admin to run `npx playwright install-deps chromium` as administrator, or use a Playwright Docker image as the agent |
 | Shards run one after another / "waiting for next available executor" | Raise **Number of executors** on the built-in node to 5 (or add agents). Also check another build is not running (we allow only one at a time on purpose) |
 | Tests pass locally but fail on Jenkins | Open the artifacts: screenshot and trace show what the browser saw. Also remember the cart suite needs the shared account to be free |
