@@ -55,7 +55,7 @@ git --version
 ```
 
 ### 1.2 Create an empty repository
-On GitHub (or your company's Git site): **New repository**, name it `playwright-oop-framework`, **do not** tick "Add README". Copy the repository address, for example `https://github.com/yourname/playwright-oop-framework.git`.
+On GitHub (or your company's Git site): **New repository**, name it `playwright-jenkins-framework`, **do not** tick "Add README". Copy the repository address, for example `https://github.com/yourname/playwright-jenkins-framework.git`.
 
 ### 1.3 Push the project
 In the VS Code terminal (inside the project folder):
@@ -75,12 +75,12 @@ Then:
 ```
 git commit -m "Playwright framework with Jenkinsfile"
 git branch -M main
-git remote add origin https://github.com/yourname/playwright-oop-framework.git
+git remote add origin https://github.com/yourname/playwright-jenkins-framework.git
 git push -u origin main
 ```
 (Use your own repository address. Git may ask you to sign in.)
 
-> **No Git server yet? Practice option:** Jenkins can also read a repository stored on the same computer. Later, in Step 5, you can type the folder path (for example `C:\automation\playwright-oop-framework`) as the repository URL. This is only for learning. A team needs a real Git server.
+> **No Git server yet? Practice option:** Jenkins can also read a repository stored on the same computer. Later, in Step 5, you can type the folder path (for example `C:\automation\playwright-jenkins-framework`) as the repository URL. This is only for learning. A team needs a real Git server.
 
 ---
 

@@ -1,5 +1,5 @@
 {
-  "name": "playwright-oop-framework",
+  "name": "playwright-jenkins-framework",
   "version": "1.0.0",
   "private": true,
   "description": "Playwright + TypeScript Page Object Model framework demonstrating OOP concepts",

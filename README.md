@@ -75,15 +75,15 @@ Make a simple folder with no spaces in the name. Examples:
 - Mac: `/Users/yourname/automation`
 
 ### Step 5: Unzip the framework
-Unzip `playwright-oop-framework.zip` into that folder. You should now have, for example:
+Unzip `playwright-jenkins-framework.zip` into that folder. You should now have, for example:
 ```
-C:\automation\playwright-oop-framework\package.json
+C:\automation\playwright-jenkins-framework\package.json
 ```
 If `package.json` is one level deeper (a folder inside a folder), use the inner folder as your project folder.
 
 ### Step 6: Open the project in VS Code
 1. Open VS Code.
-2. Click **File > Open Folder** and choose `playwright-oop-framework`.
+2. Click **File > Open Folder** and choose `playwright-jenkins-framework`.
 3. If VS Code asks "Do you trust the authors?", click **Yes**.
 4. Open the built-in terminal: **Terminal > New Terminal**.
 
@@ -153,7 +153,7 @@ A web page opens. Click any test to see its steps. For failed tests you also get
 ## PART 6: Know your folders (the map)
 
 ```
-playwright-oop-framework/
+playwright-jenkins-framework/
 |
 |-- tests/                      <-- YOUR TEST CASES live here
 |     |-- client/
