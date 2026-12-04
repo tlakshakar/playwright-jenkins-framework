@@ -71,6 +71,8 @@ pipeline {
         // The pipeline never downloads it. It only checks that it is there. See docs/JENKINS_SETUP.md, Step 3.4.
         CLIENT_BASE_URL          = 'https://rahulshettyacademy.com'
         EVENTHUB_BASE_URL        = 'https://eventhub.rahulshettyacademy.com'
+        CLIENT_API_URL           = 'https://rahulshettyacademy.com/api/ecom'
+        EVENTHUB_API_URL         = 'https://api.eventhub.rahulshettyacademy.com/api'
     }
 
     // Optional nightly run on weekdays. Remove the // to switch it on.
