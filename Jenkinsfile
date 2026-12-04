@@ -32,16 +32,17 @@ pipeline {
 
     // No single computer for the whole pipeline.
     // Each stage / shard asks Jenkins for its own executor (see "agent any" and "node(...)" below).
+    // Tells Jenkins not to grab a single machine for the whole run; each stage or shard requests its own executor when needed.
     agent none
 
     options {
-        timestamps()
-        timeout(time: 30, unit: 'MINUTES')
-        buildDiscarder(logRotator(numToKeepStr: '20'))
+        timestamps()                                     // Adds timestamps to every log line.
+        timeout(time: 30, unit: 'MINUTES')               // Cancels the build if it runs longer than 30 minutes
+        buildDiscarder(logRotator(numToKeepStr: '20'))   // Keeps only the last 20 builds.
         // Both apps use ONE shared test account (one shared cart).
         // Two BUILDS at the same time would disturb each other, so only one build runs at a time.
         // (Shards of the SAME build are fine: only Suite 3 touches the cart.)
-        disableConcurrentBuilds()
+        disableConcurrentBuilds()                        // Ensures only one build runs at a time so parallel builds do not clash over shared test accounts or cart state.
     }
 
     parameters {
@@ -68,6 +69,8 @@ pipeline {
         // The Chromium browser is installed ONE time on the Jenkins computer, in the folder named by the
         // Jenkins setting PLAYWRIGHT_BROWSERS_PATH (Manage Jenkins > System > Global properties).
         // The pipeline never downloads it. It only checks that it is there. See docs/JENKINS_SETUP.md, Step 3.4.
+        CLIENT_BASE_URL          = 'https://rahulshettyacademy.com'
+        EVENTHUB_BASE_URL        = 'https://eventhub.rahulshettyacademy.com'
     }
 
     // Optional nightly run on weekdays. Remove the // to switch it on.
@@ -98,6 +101,7 @@ pipeline {
                     def total = params.SHARDS.toInteger()
 
                     // ---------- 1) Build one "branch" per shard ----------
+                    // Loops from 1 to SHARDS to create a parallel branch for each shard.
                     def branches = [:]
                     for (int i = 1; i <= total; i++) {
                         def shard = i   // keep this branch's own number
@@ -139,6 +143,7 @@ pipeline {
                     parallel branches
 
                     // ---------- 3) Merge all shard results into ONE report ----------
+                    // Runs on a node with NodeJS-22, checks out the repo, cleans old report/result folders, installs packages, unstashes each shard's blob report into all-blob-reports, runs npx playwright merge-reports --config=merge.config.ts ./all-blob-reports/blob-report, runs npm run typecheck (marking the build UNSTABLE rather than failing if typechecking has issues), and publishes JUnit results plus playwright-report/** artifacts
                     stage('Merge reports') {
                         node {
                             nodejs('NodeJS-22') {
