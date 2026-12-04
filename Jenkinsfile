@@ -73,6 +73,7 @@ pipeline {
         EVENTHUB_BASE_URL        = 'https://eventhub.rahulshettyacademy.com'
         CLIENT_API_URL           = 'https://rahulshettyacademy.com/api/ecom'
         EVENTHUB_API_URL         = 'https://api.eventhub.rahulshettyacademy.com/api'
+        EVENTHUB_DISPLAY_NAME    =  'Tony Stark'
     }
 
     // Optional nightly run on weekdays. Remove the // to switch it on.
