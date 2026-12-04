@@ -132,7 +132,14 @@ Our tests need Node.js. The simplest, most reliable way is to let Jenkins manage
 
 The Jenkins computer needs internet access to download Node.js, npm libraries and the Chromium browser.
 
-### 3.3 Check the other plugins
+### 3.3 Add Plugin - Pipeline: Stage View
+1. Click Plugins → Installed plugins.
+2. Search for `Pipeline: Stage View`.
+3. If it is missing, install it from Available plugins.
+4. Restart Jenkins if requested.
+
+
+### 3.4 Check the other plugins
 **Manage Jenkins** > **Plugins** > **Installed plugins**. Make sure these exist (they come with "suggested plugins"): **Git**, **Pipeline**, **Credentials Binding**, **Timestamper**, **JUnit**. If one is missing, install it from **Available plugins**.
 
 ---
