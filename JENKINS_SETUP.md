@@ -23,12 +23,12 @@ Right now you start tests by typing `npm test` on your own computer.
 ```
  Your computer                  Git repository               Jenkins
  -------------                  --------------               -------
- write tests  --- git push --->  stores code  --- download ->  1. Get code
-                                 + Jenkinsfile                 2. Install libraries
-                                                               3. Install browser
-                                                               4. Type check
-                                                               5. Run tests
-                                                               6. Keep results + report
+ write tests  --- git push --->  stores code  --- download ->  Two groups at the same time,
+                                 + Jenkinsfile                 each on its own node:
+                                                               1. Get code, install libraries
+                                                               2. Check Chromium is installed
+                                                               3. Run tests
+                                                               4. Keep results + report
 ```
 
 Jenkins needs the project to be in **Git** (GitHub, GitLab, Bitbucket, Azure DevOps ...). So the first job is putting the project in Git.
@@ -217,16 +217,16 @@ What you just told Jenkins: "Download this repository, find the file called `Jen
 ## STEP 6: Run the first build
 
 1. On the job page click **Build Now**.
-   (The first run uses default settings. After it, the button becomes **Build with Parameters**, where you can pick `all`, `client-app` or `eventhub-app`. This is normal Jenkins behaviour.)
+   (The first run uses default settings. After it, the button becomes **Build with Parameters**, which shows the **INSTALL_BROWSER** tick box. This is normal Jenkins behaviour.)
 2. A new line **#1** appears under **Builds** (bottom left). Click it, then click **Console Output**.
-3. Watch the log. You will see the stages in order: Get code, Install libraries, Install browser, Type check, Run tests. The first run is slower because Node.js and the browser are downloaded.
+3. Click **Pipeline Overview**. You will see two stages side by side (**Client App** and **EventHub**) running at the same time. Click one to watch its log. The first run is slower because Node.js is downloaded and the libraries are installed.
 
 ### Build colours
 
 | Colour | Meaning |
 |---|---|
 | Blue / green | All tests passed |
-| Yellow | Build finished but something is "unstable" (for example the Type check stage had an error, or some tests failed) |
+| Yellow | Build finished but something is "unstable" (for example some tests were reported as failed) |
 | Red | The build failed |
 | Grey | Not run / aborted |
 
@@ -264,19 +264,19 @@ Open the job > **Configure** > **Build Triggers**:
 
 ## What the Jenkinsfile does (summary)
 
-The Jenkinsfile runs the tests in **shards** (groups) at the same time. The idea, timings and executor setup are in **`docs/SHARDING.md`**. Read that after your first successful build.
+The Jenkinsfile runs **two suite groups in parallel**, each in its own stage on its own node. The full guide is **`docs/PARALLEL_SUITES.md`**. (The older shard-based pipeline is kept in `jenkins/Jenkinsfile.sharded`, explained in `docs/SHARDING.md`.)
 
 | Part | What it means |
 |---|---|
-| `agent none` | No single computer for the whole job. Each shard asks for its own executor |
-| `options { ... }` | Timestamps, 30-minute limit, keep 20 builds, **one build at a time** (the shared cart/account would clash otherwise) |
-| `parameters` | `SHARDS` (how many groups, default 5) and `PROJECT` (all / client-app / eventhub-app) |
-| `environment { ... }` | Non-secret settings. `CI=true` switches on retries; `WORKERS=1` is one browser per shard |
-| `Check setup once` | Runs ONE time. Gets the code, installs libraries and **checks** that Chromium is already on the computer (it never downloads it). Remembers which computer it used |
-| `Shard 1 of 5 ... Shard 5 of 5` | Run on that same computer. Each one: get code, install libraries only (Chromium is already there), load the two credentials, run its share with `--shard=N/5` and save a small result file |
-| `Merge reports` | Collects all result files into ONE HTML report and ONE JUnit file, runs the type check, publishes in Jenkins |
+| `agent none` | No single computer for the whole job. Each stage picks its own node |
+| `options { ... }` | Timestamps, 30-minute limit, keep 20 builds, **one build at a time** (the shared account would clash otherwise) |
+| `parameters` | `INSTALL_BROWSER` (leave unticked: Chromium is already installed on every node) |
+| `environment { ... }` | Non-secret settings. `CI=true` switches on retries |
+| Stage `Client App (Suites 1-4)` | Runs on its own node: get code, install libraries, check Chromium, run `--project=client-app`, publish results and report |
+| Stage `EventHub (Suite 5)` | Same, on another node, with `--project=eventhub-app`. Starts at the same time as the first stage |
+| `finally { junit ...; archiveArtifacts ... }` | Always publishes results, even when tests fail |
 
-**Before your first build, set the Jenkins "Number of executors" to 5** (Manage Jenkins > Nodes > Built-In Node > Configure). Otherwise the shards wait in a queue.
+**View them in Jenkins:** install the **Pipeline Graph View** plugin, then open the build > **Pipeline Overview**. Two boxes appear side by side. Click one to read its log.
 
 ### How the passwords reach the tests
 ```
@@ -301,7 +301,6 @@ No code change was needed: `TestConfig.ts` reads environment variables, and loca
 | Shards run one after another / "waiting for next available executor" | Raise **Number of executors** on the built-in node to 5 (or add agents). Also check another build is not running (we allow only one at a time on purpose) |
 | Tests pass locally but fail on Jenkins | Open the artifacts: screenshot and trace show what the browser saw. Also remember the cart suite needs the shared account to be free |
 | EventHub tests fail | Its locators and API paths need checking against the live app (`EventHubLoginPage.ts`, `EventHubHomePage.ts`, `EventHubApi.ts`) |
-| Type check stage is yellow | Run `npm run typecheck` locally, read the message, and fix the TypeScript error |
 
 ### First thing to try when something fails
 1. Open **Console Output**, scroll to the **first** red error (not the last line).
