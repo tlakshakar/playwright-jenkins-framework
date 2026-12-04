@@ -1,0 +1,28 @@
+{
+  "name": "playwright-oop-framework",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright + TypeScript Page Object Model framework demonstrating OOP concepts",
+  "scripts": {
+    "install:browsers": "playwright install chromium",
+    "test": "playwright test",
+    "test:client": "playwright test --project=client-app",
+    "test:eventhub": "playwright test --project=eventhub-app",
+    "test:suite1": "playwright test tests/client/01-login.spec.ts",
+    "test:suite2": "playwright test tests/client/02-products.spec.ts",
+    "test:suite3": "playwright test tests/client/03-cart-checkout.spec.ts",
+    "test:suite4": "playwright test tests/client/04-orders.spec.ts",
+    "test:suite5": "playwright test tests/eventhub/05-eventhub.spec.ts",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "test:single-worker": "playwright test --workers=1",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^20.14.0",
+    "dotenv": "^16.4.5",
+    "typescript": "^5.6.0"
+  }
+}
