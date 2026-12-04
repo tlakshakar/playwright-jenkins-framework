@@ -46,7 +46,7 @@ pipeline {
     parameters {
         choice(
             name: 'SHARDS',
-            choices: ['5', '4', '3', '2', '1'],
+            choices: ['3', '2', '1'],
             description: 'How many groups to split the tests into. We have 5 test files, so more than 5 gives no extra speed. 1 = no splitting.'
         )
         choice(
