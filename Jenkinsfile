@@ -12,6 +12,7 @@
 // =====================================================================
 
 // Windows machines use "bat", Mac/Linux machines use "sh".
+// Creates a helper function that runs a shell command passed into it
 def runCmd(String command) {
     if (isUnix()) {
         sh command
@@ -22,6 +23,7 @@ def runCmd(String command) {
 
 // Install the project's libraries. Chromium is NOT downloaded here: it is installed once by hand
 // on every Jenkins node (docs/JENKINS_SETUP.md, Step 3.4). Tick INSTALL_BROWSER only in special cases.
+// Creates a helper function to install project packages, optionally downloading Chromium too.
 def installDependencies(boolean withBrowser) {
     if (fileExists('package-lock.json')) {
         runCmd('npm ci')
@@ -35,18 +37,19 @@ def installDependencies(boolean withBrowser) {
 
 // Everything ONE group does on ITS node. Both stages below call this same function,
 // only the Playwright arguments and the report folder differ.
+// A reusable function that runs one group of Playwright tests on its own node
 def runSuiteGroup(String playwrightArgs) {
     def reportFolder = env.PLAYWRIGHT_HTML_REPORT   // set per stage (see "environment" below)
 
-    echo "This group runs on node: ${env.NODE_NAME}"   // shows WHICH node was used
+    echo "This group runs on node: ${env.NODE_NAME}"   // Prints which Jenkins machine/node is running this group.
 
-    nodejs('NodeJS-22') {
-        checkout scm
+    nodejs('NodeJS-22') {                       // Uses the NodeJS-22 tool setup
+        checkout scm                            // Downloads/updates the Git repository code in the workspace
         // Remove results left over from an older build on this node
         dir('test-results') { deleteDir() }
         dir(reportFolder) { deleteDir() }
 
-        installDependencies(params.INSTALL_BROWSER)
+        installDependencies(params.INSTALL_BROWSER) // Installs npm packages, and only installs Chromium if you ticked INSTALL_BROWSER.
         runCmd('node scripts/check-browser.js')   // stops with a clear message if Chromium is missing
 
         try {
@@ -72,6 +75,7 @@ def runSuiteGroup(String playwrightArgs) {
 pipeline {
 
     // No single computer for the whole pipeline. Each stage below picks its own node.
+    // Does not lock the entire pipeline onto one machine upfront; each stage chooses its own node
     agent none
 
     options {
@@ -91,7 +95,7 @@ pipeline {
     }
 
     environment {
-        CI                    = 'true'   // CI settings in playwright.config.ts (retries, forbidOnly)
+        CI                    = 'true'   // CI settings in playwright.config.ts (retries, forbidOnly). Tells Playwright it is running in CI mode.
         WORKERS               = '2'      // browsers at the same time inside ONE group
         CLIENT_BASE_URL       = 'https://rahulshettyacademy.com'
         CLIENT_API_URL        = 'https://rahulshettyacademy.com/api/ecom'
