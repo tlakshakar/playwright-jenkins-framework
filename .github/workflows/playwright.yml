@@ -1,0 +1,65 @@
+name: Simple Playwright Tests
+
+# Defines when this workflow is triggered
+on:
+  # Automatically run whenever new commits are pushed to main
+  push:
+    branches: [main]
+  # Also allow running manually from the GitHub Actions UI ("Run workflow" button)
+  workflow_dispatch:
+
+env:
+  # Tells Playwright it is running in CI (enables CI settings like retries or forbidOnly)
+  CI: 'true'
+  # Client web app and API endpoints
+  CLIENT_BASE_URL: 'https://rahulshettyacademy.com'
+  CLIENT_API_URL: 'https://rahulshettyacademy.com/api/ecom'
+  # EventHub web app, API endpoint, and test profile display name
+  EVENTHUB_BASE_URL: 'https://eventhub.rahulshettyacademy.com'
+  EVENTHUB_API_URL: 'https://api.eventhub.rahulshettyacademy.com/api'
+  EVENTHUB_DISPLAY_NAME: 'Tony Stark'
+
+# Jobs are independent units of work; this workflow uses a single job called "test"
+jobs:
+  test:
+    # Provision a fresh Ubuntu Linux runner for each execution
+    runs-on: ubuntu-latest
+
+    # Ordered list of actions executed sequentially on the runner
+    steps:
+      # Download a copy of the repository code onto the runner
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Install Node.js 22 and cache npm packages between runs for faster builds
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      # Install exact dependencies cleanly using package-lock.json
+      - name: Install dependencies
+        run: npm ci
+
+      # Download Chromium and required OS libraries for headless browser testing
+      - name: Install Chromium browser
+        run: npx playwright install --with-deps chromium
+
+      # Execute the Playwright test suite with secrets injected as environment variables
+      - name: Run Playwright tests
+        env:
+          CLIENT_EMAIL: ${{ secrets.CLIENT_EMAIL }}
+          CLIENT_PASSWORD: ${{ secrets.CLIENT_PASSWORD }}
+          EVENTHUB_EMAIL: ${{ secrets.EVENTHUB_EMAIL }}
+          EVENTHUB_PASSWORD: ${{ secrets.EVENTHUB_PASSWORD }}
+        run: npx playwright test
+
+      # Upload the HTML report as a downloadable artifact; "if: always()" ensures
+      # it is saved even when one or more tests fail
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
