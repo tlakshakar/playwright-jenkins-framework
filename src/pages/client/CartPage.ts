@@ -53,6 +53,6 @@ export class CartPage extends ClientBasePage {
   }
 
   private rowFor(productName: string): Locator {
-    return this.itemRows.filter({ hasText: new RegExp(productName, 'i') });
+    return this.itemRows.filter({ hasText: productName });
   }
 }

@@ -12,7 +12,7 @@ export class DashboardPage extends ClientBasePage {
   constructor(page: Page) {
     super(page);
     this.productCards = page.locator('.card-body');
-    this.searchBox = page.getByPlaceholder('search');
+    this.searchBox = page.locator('#sidebar .py-2 input[name="search"]');
   }
 
   public async waitUntilLoaded(): Promise<void> {

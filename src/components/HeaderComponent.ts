@@ -7,7 +7,7 @@ export class HeaderComponent {
   private readonly signOutButton: Locator;
 
   constructor(page: Page) {
-    this.cartButton = page.locator('button[routerlink*="cart"]');
+    this.cartButton = page.locator('button[routerlink*="cart"].btn-custom');
     this.ordersButton = page.locator('button[routerlink*="myorders"]');
     this.signOutButton = page.getByRole('button', { name: /sign out/i });
   }
