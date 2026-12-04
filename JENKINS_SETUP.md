@@ -171,6 +171,8 @@ Same screen, **Add Credentials** again:
 
 ## STEP 5: Create the Pipeline job
 
+`Note: This setup is executed on PUBLIC Github repository`
+
 1. On the Dashboard click **New Item**.
 2. **Name:** `playwright-automation`. Choose **Pipeline**. Click **OK**.
 3. You are on the **Configure** page. Scroll down to the **Pipeline** section:
