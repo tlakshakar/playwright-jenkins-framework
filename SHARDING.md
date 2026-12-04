@@ -42,10 +42,13 @@ Because our config keeps tests of one file together (`fullyParallel: false`), **
 The new `Jenkinsfile` does this in order:
 
 ```
+  Prepare once: get code, install libraries, install the Chromium browser ONE time
+        |
+        v
   Shard 1 of 5 --\
   Shard 2 of 5 ---\
-  Shard 3 of 5 ----+--> each: get code, install, install browser, run its share
-  Shard 4 of 5 ---/                      (all at the same time)
+  Shard 3 of 5 ----+--> each: get code, install libraries, run its share
+  Shard 4 of 5 ---/          (the browser is NOT downloaded again; all at the same time)
   Shard 5 of 5 --/
                   \
                    +--> Merge reports: collect every shard's result file,
@@ -61,6 +64,18 @@ Words you will see:
 | **stash / unstash** | Jenkins' way of handing files from one executor to another |
 | **Executor** | One "worker slot" in Jenkins. A shard needs one executor |
 | **`merge.config.ts`** | Tells `merge-reports` to produce the HTML report and the JUnit file |
+
+### Where does the browser live? (installed once)
+
+The stage **Prepare once** runs `npx playwright install chromium` a single time per build. Playwright stores the browser in **one shared folder per computer** (inside the Jenkins user's profile, for example `...\AppData\Local\ms-playwright` on Windows). Every shard on that computer finds it there and simply uses it. Shards only run `npm ci` for the libraries, which is fast because npm keeps its own download cache.
+
+Two consequences:
+1. **All shards run on the same computer as "Prepare once".** The Jenkinsfile remembers that computer (`BROWSER_NODE`) and pins the shards to it. This guarantees the browser is there.
+2. **From the second build on, "Prepare once" does almost nothing** because Playwright sees the browser is already downloaded and skips it.
+
+Want to choose the folder yourself? In the `Jenkinsfile`, remove the `//` on the `PLAYWRIGHT_BROWSERS_PATH` line and set your own path.
+
+Using several agent machines? Then each machine needs the browser once. Either run the Prepare steps once on each agent, or use a Docker agent built from the official Playwright image, which already contains the browsers.
 
 ### What you must prepare on Jenkins (important)
 
@@ -87,12 +102,13 @@ Open the build and watch the **Pipeline Overview**: five shard branches appear s
 Nobody can promise an exact time without measuring, because it depends on website speed, your machine, and the internet. Here is how to think about it:
 
 ```
-Total time  =  setup per shard  +  slowest shard's tests  +  merge step
+Total time  =  prepare once  +  setup per shard  +  slowest shard's tests  +  merge step
 ```
 
 | Part | Typical size | Notes |
 |---|---|---|
-| Setup per shard (get code, `npm ci`, browser) | about 1 to 3 min on the first run, **much less** on later runs | The browser and libraries stay in the workspace folder, so repeated builds are faster |
+| Prepare once (get code, `npm ci`, browser) | about 1 to 3 min on the first run, a few seconds more on later runs | The browser is downloaded only here, only when it is missing |
+| Setup per shard (get code, `npm ci`) | about 20 to 60 sec | No browser download. Libraries come from npm's cache |
 | Slowest shard's tests | about 30 sec to 2 min | The cart/checkout suite is likely the slowest (it places a real order) |
 | Merge step | about 30 to 60 sec | Gets code, installs libraries, merges |
 
@@ -105,7 +121,7 @@ So **5 minutes is realistic on a warm Jenkins with 5 free executors**, and the f
 
 ### How to make it faster (in order of effect)
 1. **Enough executors** (Step 3 above). This matters most.
-2. **Warm workspaces:** do not clean the workspace between builds (our Jenkinsfile does not).
+2. **Keep the browser cache:** do not delete the Playwright browser folder between builds, and do not clean workspaces (our Jenkinsfile does not).
 3. **Keep tests small and independent.** Use API calls for setup, not clicking.
 4. **Avoid fixed waits.** Never use `waitForTimeout`.
 5. **Balance the shards:** if one suite is much slower than the others, split it into two files.
@@ -146,6 +162,7 @@ Note: a second run clears the first run's blob folder on some versions. To keep 
 | What you see | What to do |
 |---|---|
 | Shards run one after another, not together | Not enough executors. Raise **Number of executors** (Section 3) or add agents |
+| `Executable doesn't exist` in a shard | The browser is missing on the computer the shard ran on, or someone deleted the Playwright browser folder. Re-run the build: "Prepare once" installs it again |
 | `No tests found` in one shard | You have more shards than test files. Lower **SHARDS** to 5 or fewer |
 | `No such DSL method 'nodejs'` | NodeJS plugin missing. See JENKINS_SETUP.md, Step 3 |
 | `Tool type "nodejs" does not have an install of "NodeJS-22"` | Name the tool exactly `NodeJS-22` in Manage Jenkins > Tools |

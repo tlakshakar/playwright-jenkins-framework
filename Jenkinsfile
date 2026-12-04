@@ -14,7 +14,8 @@ def runCmd(String command) {
     }
 }
 
-// Install the project's libraries (and optionally the test browser).
+// Install the project's libraries. The browser is installed only when withBrowser = true
+// (we do that ONE time, in stage "Prepare once").
 def installDependencies(boolean withBrowser) {
     if (fileExists('package-lock.json')) {
         runCmd('npm ci')            // strict, repeatable install
@@ -29,7 +30,7 @@ def installDependencies(boolean withBrowser) {
 pipeline {
 
     // No single computer for the whole pipeline.
-    // Each shard asks Jenkins for its OWN executor (see the "node { }" block below).
+    // Each stage / shard asks Jenkins for its own executor (see "agent any" and "node(...)" below).
     agent none
 
     options {
@@ -58,7 +59,10 @@ pipeline {
     environment {
         CI                       = 'true'  // CI settings in playwright.config.ts (retries, forbidOnly)
         WORKERS                  = '1'     // browsers per shard. Several shards already run side by side
-        PLAYWRIGHT_BROWSERS_PATH = '0'     // keep the downloaded browser inside the project folder
+        // The browser is installed ONCE (stage "Prepare once") into Playwright's default folder for the
+        // Jenkins user. Every shard on that computer then reuses it, so nothing is downloaded again.
+        // Optional: to choose the folder yourself, remove the // on the next line and use your own path.
+        // PLAYWRIGHT_BROWSERS_PATH = 'C:\\playwright-browsers'
         CLIENT_BASE_URL          = 'https://rahulshettyacademy.com'
         CLIENT_API_URL           = 'https://rahulshettyacademy.com/api/ecom'
         EVENTHUB_BASE_URL        = 'https://eventhub.rahulshettyacademy.com'
@@ -70,6 +74,23 @@ pipeline {
     // triggers { cron('H 2 * * 1-5') }
 
     stages {
+
+        // Runs ONE time per build. Installs the libraries and the Chromium browser.
+        // It also remembers WHICH computer it used, so all shards run on that same computer
+        // and find the browser already there.
+        stage('Prepare once') {
+            agent any
+            steps {
+                nodejs('NodeJS-22') {
+                    checkout scm
+                    script {
+                        installDependencies(true)          // true = also install the browser
+                        env.BROWSER_NODE = env.NODE_NAME   // remember this computer
+                    }
+                }
+            }
+        }
+
         stage('Sharded test run') {
             steps {
                 script {
@@ -80,13 +101,14 @@ pipeline {
                     for (int i = 1; i <= total; i++) {
                         def shard = i   // keep this branch's own number
                         branches["Shard ${shard} of ${total}"] = {
-                            node {      // get a free executor with its OWN workspace folder
+                            // Free executor on the SAME computer as "Prepare once" (its own workspace folder)
+                            node(env.BROWSER_NODE) {
                                 nodejs('NodeJS-22') {
                                     checkout scm
                                     // Remove results left over from an older build
                                     dir('blob-report') { deleteDir() }
                                     dir('test-results') { deleteDir() }
-                                    installDependencies(true)
+                                    installDependencies(false)   // libraries only. Browser is already installed
 
                                     withCredentials([
                                         usernamePassword(credentialsId: 'client-app-credentials',

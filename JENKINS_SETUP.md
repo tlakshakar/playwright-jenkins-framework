@@ -132,14 +132,7 @@ Our tests need Node.js. The simplest, most reliable way is to let Jenkins manage
 
 The Jenkins computer needs internet access to download Node.js, npm libraries and the Chromium browser.
 
-### 3.3 Add Plugin - Pipeline: Stage View
-1. Click Plugins → Installed plugins.
-2. Search for `Pipeline: Stage View`.
-3. If it is missing, install it from Available plugins.
-4. Restart Jenkins if requested.
-
-
-### 3.4 Check the other plugins
+### 3.3 Check the other plugins
 **Manage Jenkins** > **Plugins** > **Installed plugins**. Make sure these exist (they come with "suggested plugins"): **Git**, **Pipeline**, **Credentials Binding**, **Timestamper**, **JUnit**. If one is missing, install it from **Available plugins**.
 
 ---
@@ -178,8 +171,6 @@ Same screen, **Add Credentials** again:
 
 ## STEP 5: Create the Pipeline job
 
-`Note: This setup is executed on PUBLIC Github repository`
-
 1. On the Dashboard click **New Item**.
 2. **Name:** `playwright-automation`. Choose **Pipeline**. Click **OK**.
 3. You are on the **Configure** page. Scroll down to the **Pipeline** section:
@@ -217,7 +208,6 @@ What you just told Jenkins: "Download this repository, find the file called `Jen
 
 On the build page (**#1**):
 
-- **Build Artifacts**: go to build-artifacts `http://localhost:8080/job/playwright-automation/1/` and download all reports
 - **Test Result**: every test with pass/fail, plus a trend graph on the job page after several builds.
 - **Pipeline Overview / Stages**: which stage failed and where.
 - **Console Output**: the full log. Search it for `failed` or `Error`.
@@ -244,21 +234,21 @@ Open the job > **Configure** > **Build Triggers**:
 
 ---
 
-## What the Jenkinsfile does (line by line summary)
+## What the Jenkinsfile does (summary)
+
+The Jenkinsfile runs the tests in **shards** (groups) at the same time. The idea, timings and executor setup are in **`docs/SHARDING.md`**. Read that after your first successful build.
 
 | Part | What it means |
 |---|---|
-| `agent any` | Use any available Jenkins computer |
+| `agent none` | No single computer for the whole job. Each shard asks for its own executor |
 | `options { ... }` | Timestamps, 30-minute limit, keep 20 builds, **one build at a time** (the shared cart/account would clash otherwise) |
-| `parameters` | The `PROJECT` drop-down: all / client-app / eventhub-app |
-| `tools { nodejs 'NodeJS-22' }` | Use the Node.js you configured in Step 3 |
-| `environment { ... }` | Non-secret settings (URLs). `CI=true` switches on retries and 2 workers from `playwright.config.ts` |
-| Stage **Get code** | Download the project from Git |
-| Stage **Install libraries** | `npm ci` (or `npm install` if no `package-lock.json`) |
-| Stage **Install browser** | Downloads Chromium |
-| Stage **Type check** | Checks the TypeScript. A problem makes the build yellow but does not stop the tests |
-| Stage **Run tests** | Loads the two credentials as hidden variables, then runs `npx playwright test` |
-| `post { always { ... } }` | Always publish results and keep the report, even when tests fail |
+| `parameters` | `SHARDS` (how many groups, default 5) and `PROJECT` (all / client-app / eventhub-app) |
+| `environment { ... }` | Non-secret settings. `CI=true` switches on retries; `WORKERS=1` is one browser per shard |
+| `Prepare once` | Runs ONE time. Gets the code, installs libraries and the Chromium browser, and remembers which computer it used |
+| `Shard 1 of 5 ... Shard 5 of 5` | Run on that same computer. Each one: get code, install libraries only (browser is already there), load the two credentials, run its share with `--shard=N/5` and save a small result file |
+| `Merge reports` | Collects all result files into ONE HTML report and ONE JUnit file, runs the type check, publishes in Jenkins |
+
+**Before your first build, set the Jenkins "Number of executors" to 5** (Manage Jenkins > Nodes > Built-In Node > Configure). Otherwise the shards wait in a queue.
 
 ### How the passwords reach the tests
 ```
@@ -280,7 +270,7 @@ No code change was needed: `TestConfig.ts` reads environment variables, and loca
 | Git error "Authentication failed" | Use a personal access token as the password in the job's Git credentials |
 | `Executable doesn't exist` or browser errors | The **Install browser** stage failed. Check internet access on the Jenkins computer and re-run |
 | Linux only: "missing dependencies / libgbm / libnss" | The Linux machine lacks browser libraries. Ask an admin to run `npx playwright install-deps chromium` as administrator, or use a Playwright Docker image as the agent |
-| Build waits forever "waiting for next available executor" | Manage Jenkins > Nodes: the built-in node needs at least 1 executor, or another build is running (we allow only one at a time on purpose) |
+| Shards run one after another / "waiting for next available executor" | Raise **Number of executors** on the built-in node to 5 (or add agents). Also check another build is not running (we allow only one at a time on purpose) |
 | Tests pass locally but fail on Jenkins | Open the artifacts: screenshot and trace show what the browser saw. Also remember the cart suite needs the shared account to be free |
 | EventHub tests fail | Its locators and API paths need checking against the live app (`EventHubLoginPage.ts`, `EventHubHomePage.ts`, `EventHubApi.ts`) |
 | Type check stage is yellow | Run `npm run typecheck` locally, read the message, and fix the TypeScript error |
