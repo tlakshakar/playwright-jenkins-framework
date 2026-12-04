@@ -2,6 +2,10 @@
 // An interface describes the SHAPE of something without any code.
 // An enum is a fixed list of named values (no more magic strings in tests).
 
+/**
+ * INTERFACES
+ * Interface Declaration
+ */
 export interface Credentials {
   email: string;
   password: string;
@@ -24,6 +28,12 @@ export interface ClientProduct {
   productName: string;
   productPrice: number;
 }
+
+/**
+ * ENUMS
+ * Enums Declaration
+ */
+
 
 export enum ClientRoute {
   Login = '/client/#/auth/login',

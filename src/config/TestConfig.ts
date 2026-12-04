@@ -1,7 +1,7 @@
 import * as dotenv from 'dotenv';
 import { Credentials } from '../types/models';
 
-dotenv.config();
+dotenv.config(); // loads key-value pairs from a .env file into process.env so your code can read environment variables (like URLs, API keys, or credentials) without hardcoding them in source files
 
 /**
  * OOP: SINGLETON + PRIVATE CONSTRUCTOR + STATIC members + GETTERS.
@@ -56,6 +56,12 @@ export class TestConfig {
     return { email: this.eventHubEmail, password: this.eventHubPassword };
   }
 
+  /**
+   * Read from the ".env" file
+   * 
+   * @param name
+   * @returns 
+   */
   private static read(name: string): string {
     const value = process.env[name];
     if (!value) {
