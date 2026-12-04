@@ -208,6 +208,7 @@ What you just told Jenkins: "Download this repository, find the file called `Jen
 
 On the build page (**#1**):
 
+- **Build Artifacts**: go to build-artifacts `http://localhost:8080/job/playwright-automation/1/` and download all reports
 - **Test Result**: every test with pass/fail, plus a trend graph on the job page after several builds.
 - **Pipeline Overview / Stages**: which stage failed and where.
 - **Console Output**: the full log. Search it for `failed` or `Error`.
