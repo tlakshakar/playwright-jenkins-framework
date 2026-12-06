@@ -4,6 +4,14 @@
 # Anyone who builds this recipe gets exactly the same test machine.
 # Read docs/DOCKER.md for the beginner guide.
 # =====================================================================
+#
+# Picks the starting base image—a lightweight version of Debian Linux ("Bookworm") that already includes Node.js 22.
+# Sets /app as the working directory inside the container. It opens a folder named /app and tells every following command to run inside it (creating the folder if it does not exist).
+# Saves default settings so the browser lives in a known spot and tests run in strict "automated check" mode.
+# Copies package.json (and package-lock.json if present) into /app, then installs Node dependencies
+# Installs the headless/real browser Playwright needs plus system helper libraries during image build time
+# copies all your actual test files and project code into the container now that the heavy setup is done
+# Once the container boots up, its default job is to run your Playwright test suite.
 
 # 1) Start from a small ready-made Linux that already has Node.js 22.
 FROM node:22-bookworm-slim
@@ -12,7 +20,7 @@ FROM node:22-bookworm-slim
 WORKDIR /app
 
 # 3) Settings that are the same for every run.
-#    PLAYWRIGHT_BROWSERS_PATH = where the browser is stored inside the image.
+#    PLAYWRIGHT_BROWSERS_PATH = where the browser is stored inside the image. It tells Playwright where to save downloaded browser binaries.
 #    CI=true = use the CI settings of playwright.config.ts (retries, forbidOnly).
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
     CI=true
