@@ -1,0 +1,57 @@
+# =====================================================================
+# docker-compose.yml: start one or more containers with one command.
+# Each "service" below is a container made from the image built by the Dockerfile.
+#
+#   docker compose up --build        -> client-tests + eventhub-tests run AT THE SAME TIME
+#   docker compose run --rm all-tests -> everything in one container
+#
+# Read docs/DOCKER.md for the beginner guide.
+# =====================================================================
+
+services:
+
+  # ---------- Group 1: Client app (Suites 1-4) ----------
+  client-tests:
+    build: .
+    image: playwright-framework
+    init: true          # cleans up stray browser processes
+    ipc: host           # gives Chromium enough shared memory (avoids random crashes)
+    command: ["npx", "playwright", "test", "--project=client-app"]
+    environment:
+      PLAYWRIGHT_HTML_REPORT: playwright-report-client-app
+      WORKERS: "2"
+    volumes:
+      # The settings file from YOUR computer, shown read-only inside the container.
+      - ./.env:/app/.env:ro
+      # Shared folders: results written inside the container appear on YOUR computer.
+      - ./docker-output/client/test-results:/app/test-results
+      - ./docker-output/client/playwright-report-client-app:/app/playwright-report-client-app
+
+  # ---------- Group 2: EventHub (Suite 5) ----------
+  eventhub-tests:
+    build: .
+    image: playwright-framework
+    init: true
+    ipc: host
+    command: ["npx", "playwright", "test", "--project=eventhub-app"]
+    environment:
+      PLAYWRIGHT_HTML_REPORT: playwright-report-eventhub
+      WORKERS: "2"
+    volumes:
+      - ./.env:/app/.env:ro
+      - ./docker-output/eventhub/test-results:/app/test-results
+      - ./docker-output/eventhub/playwright-report-eventhub:/app/playwright-report-eventhub
+
+  # ---------- Everything in ONE container (only starts when you ask for it) ----------
+  all-tests:
+    profiles: ["all"]
+    build: .
+    image: playwright-framework
+    init: true
+    ipc: host
+    environment:
+      WORKERS: "2"
+    volumes:
+      - ./.env:/app/.env:ro
+      - ./docker-output/all/test-results:/app/test-results
+      - ./docker-output/all/playwright-report:/app/playwright-report
