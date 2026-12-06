@@ -20,10 +20,7 @@ Think of a **lunchbox**: the food, the spoon and the napkin are all packed toget
 | **Volume** | A shared drawer between your computer and the container | The results folder, the `.env` file |
 | **Docker Compose** | A "start these containers together" menu | `docker-compose.yml` |
 
-```
- Dockerfile  --build-->  Image  --run-->  Container 1 (Client tests)
- (recipe)               (frozen meal)     Container 2 (EventHub tests)   <- both at the same time
-```
+![Docker: From Recipe to Running Containers](assets/docker-recipe-to-containers.png)
 
 ### Why use it for our tests?
 
