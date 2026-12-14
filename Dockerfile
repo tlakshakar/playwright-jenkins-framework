@@ -22,6 +22,7 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
 # 4) Copy ONLY the library lists first, then install the libraries. Copy only the dependency list files first.
 #    Docker remembers ("caches") this step. If you change a test file later,
 #    Docker does NOT reinstall everything. It only repeats the steps below this line.
+# We are copying package.json and package-lock.json from our local project into the /app directory inside the image.
 COPY package.json package-lock.json* ./
 RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 
@@ -32,7 +33,7 @@ RUN npx playwright install --with-deps chromium \
     && rm -rf /var/lib/apt/lists/*
 
 # 6) Now copy the rest of the project (tests, pages, config). .dockerignore keeps secrets out.
-# Copy the rest of your project (tests, page objects, config) into /app
+# Copy the rest of your project (tests, page objects, config, test-data, playwright configuration, other framework files) into /app
 COPY . .
 
 # 7) What the machine does when it starts, unless we say otherwise.
