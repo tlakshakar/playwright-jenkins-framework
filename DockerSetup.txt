@@ -1,0 +1,188 @@
+Update package.json with all dependencies:
+
+{
+  "name": "playwright-oop-framework",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright + TypeScript Page Object Model framework demonstrating OOP concepts",
+  "scripts": {
+    "install:browsers": "playwright install chromium",
+    "test": "playwright test",
+    "test:client": "playwright test --project=client-app",
+    "test:eventhub": "playwright test --project=eventhub-app",
+    "test:suite1": "playwright test tests/client/01-login.spec.ts",
+    "test:suite2": "playwright test tests/client/02-products.spec.ts",
+    "test:suite3": "playwright test tests/client/03-cart-checkout.spec.ts",
+    "test:suite4": "playwright test tests/client/04-orders.spec.ts",
+    "test:suite5": "playwright test tests/eventhub/05-eventhub.spec.ts",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "test:single-worker": "playwright test --workers=1",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "docker:build": "docker compose build",
+    "docker:test": "docker compose up --build",
+    "docker:test:client": "docker compose run --rm client-tests",
+    "docker:test:eventhub": "docker compose run --rm eventhub-tests",
+    "docker:test:all": "docker compose run --rm all-tests",
+    "docker:clean": "docker compose down --remove-orphans"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^20.14.0",
+    "dotenv": "^16.4.5",
+    "typescript": "^5.6.0"
+  }
+}
+
+
+
+
+
+Create .env file and add all credentials
+
+CLIENT_BASE_URL=https://rahulshettyacademy.com
+CLIENT_API_URL=https://rahulshettyacademy.com/api/ecom
+CLIENT_EMAIL=anshikaw@yahoo.com
+CLIENT_PASSWORD='Learning@830$3mK3'
+
+EVENTHUB_BASE_URL=https://eventhub.rahulshettyacademy.com
+EVENTHUB_API_URL=https://api.eventhub.rahulshettyacademy.com/api
+EVENTHUB_DISPLAY_NAME=Tony Stark
+EVENTHUB_EMAIL=tony.stark@qa.com
+EVENTHUB_PASSWORD='Learning@830$3mK3'
+
+
+Create dockerignore
+# Files that must NOT go into the image.
+# .env holds passwords. It is given to the container when it RUNS, never baked in.
+.env
+node_modules
+test-results
+playwright-report
+playwright-report-*
+blob-report
+all-blob-reports
+docker-output
+.git
+.gitignore
+*.md
+
+
+
+
+Create Dockerfile
+# =====================================================================
+# Dockerfile: the RECIPE that builds the "test machine" (called an image).
+# It contains: Linux + Node.js + our project libraries + the Chromium browser.
+# Anyone who builds this recipe gets exactly the same test machine.
+# Read docs/DOCKER.md for the beginner guide.
+# =====================================================================
+
+# 1) Start from a small ready-made Linux that already has Node.js 22.
+FROM node:22-bookworm-slim
+
+# 2) All our files will live in the folder /app inside the image.
+# The main working folder inside the container, like opening your project folder.
+WORKDIR /app
+
+# 3) Settings that are the same for every run.
+#    PLAYWRIGHT_BROWSERS_PATH = where the browser is stored inside the image.
+#    CI=true = use the CI settings of playwright.config.ts (retries, forbidOnly)., Tell your test runner it is running in an automated CI mode (for example, turning on retries or strict CI rules in your Playwright config).
+# Tell Playwright where to save downloaded browsers inside the container.
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    CI=true
+
+# 4) Copy ONLY the library lists first, then install the libraries. Copy only the dependency list files first.
+#    Docker remembers ("caches") this step. If you change a test file later,
+#    Docker does NOT reinstall everything. It only repeats the steps below this line.
+COPY package.json package-lock.json* ./
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+# 5) Install the Chromium browser AND the Linux libraries it needs. This happens ONE time,
+#    while the image is built, never while the tests run.
+# Install all project libraries. Docker saves ("caches") this step so if you only edit a test later, it skips reinstalling libraries and builds much faster.
+RUN npx playwright install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/*
+
+# 6) Now copy the rest of the project (tests, pages, config). .dockerignore keeps secrets out.
+# Copy the rest of your project (tests, page objects, config) into /app
+COPY . .
+
+# 7) What the machine does when it starts, unless we say otherwise.
+CMD ["npx", "playwright", "test"]
+
+
+
+
+
+
+Create a "docker-compose.yml" file - Lets you run your Playwright test suites inside Docker containers without manually typing long commands or fighting browser/file-path issues. You create this file so anyone on your team—or your CI pipeline—can run client-app tests, eventhub-app tests, or both together in a clean, repeatable environment, and still read the reports on your computer afterward.
+	3 test "services" (containers) built from one image: All three services build from your local Dockerfile and share the image name playwright-framework:
+
+	client-tests — Runs Playwright tests only for --project=client-app and saves its HTML report to playwright-report-client-app.
+
+	eventhub-tests — Runs Playwright tests only for --project=eventhub-app and saves its HTML report to playwright-report-eventhub.
+
+	all-tests — Runs everything in one container, and has profiles: ["all"] so it does not start during a normal docker compose up unless you explicitly ask for it.
+	
+	
+	
+	# =====================================================================
+	# docker-compose.yml: start one or more containers with one command.
+	# Each "service" below is a container made from the image built by the Dockerfile.
+	#
+	#   docker compose up --build        -> client-tests + eventhub-tests run AT THE SAME TIME
+	#   docker compose run --rm all-tests -> everything in one container
+	#
+	# Read docs/DOCKER.md for the beginner guide.
+	# =====================================================================
+
+	services: # Starts the list of containers this file will manage.
+
+	  # ---------- Group 1: Client app (Suites 1-4) ----------
+	  client-tests:         # Name of 1st container service
+		build: .            # Build the Docker image using the Dockerfile in the current folder (.).
+		image: playwright-framework
+		init: true          # cleans up stray browser processes
+		ipc: host           # gives Chromium enough shared memory (avoids random crashes)
+		command: ["npx", "playwright", "test", "--project=client-app"]
+		environment:
+		  PLAYWRIGHT_HTML_REPORT: playwright-report-client-app
+		  WORKERS: "2"
+		volumes:
+		  # The settings file from YOUR computer, shown read-only inside the container. 
+		  # Mounts your local .env file into /app/.env inside the container as read-only (:ro) so the container cannot modify it.
+		  - ./.env:/app/.env:ro
+		  # Shared folders: results written inside the container appear on YOUR computer.
+		  - ./docker-output/client/test-results:/app/test-results
+		  - ./docker-output/client/playwright-report-client-app:/app/playwright-report-client-app
+
+	  # ---------- Group 2: EventHub (Suite 5) ----------
+	  eventhub-tests:
+		build: .
+		image: playwright-framework
+		init: true
+		ipc: host
+		command: ["npx", "playwright", "test", "--project=eventhub-app"]
+		environment:
+		  PLAYWRIGHT_HTML_REPORT: playwright-report-eventhub
+		  WORKERS: "2"
+		volumes:
+		  - ./.env:/app/.env:ro
+		  - ./docker-output/eventhub/test-results:/app/test-results
+		  - ./docker-output/eventhub/playwright-report-eventhub:/app/playwright-report-eventhub
+
+	  # ---------- Everything in ONE container (only starts when you ask for it) ----------
+	  all-tests:
+		profiles: ["all"]
+		build: .
+		image: playwright-framework
+		init: true
+		ipc: host
+		environment:
+		  WORKERS: "2"
+		volumes:
+		  - ./.env:/app/.env:ro
+		  - ./docker-output/all/test-results:/app/test-results
+		  - ./docker-output/all/playwright-report:/app/playwright-report
