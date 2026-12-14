@@ -19,7 +19,10 @@ export default defineConfig({
   reporter: [
     ['list'], 
     ['html', { open: 'never' }], 
-    ['junit', { outputFile: 'test-results/junit.xml' }]
+    ['junit', {
+        outputFile:
+            process.env.JUNIT_REPORT_PATH || 'test-results/junit.xml'
+    }]
   ],
 
   use: {

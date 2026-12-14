@@ -18,7 +18,7 @@ pipeline {
         timestamps()
         timeout(time: 40, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '20'))
-        disableConcurrentBuilds()   // both apps share one test account
+        disableConcurrentBuilds()   // both apps share one test account. Prevents 2 builds of this same Jenkins job from running simultaneously
     }
 
     environment {
@@ -46,6 +46,7 @@ pipeline {
                     }
                     environment {
                         PLAYWRIGHT_HTML_REPORT = 'playwright-report-client-app'
+                        JUNIT_REPORT_PATH      = 'test-results/junit.xml'
                     }
                     steps {
                         // The workspace (our project) is shown inside the container; install its libraries.
@@ -64,7 +65,7 @@ pipeline {
                     }
                     post {
                         always {
-                            junit allowEmptyResults: true, testResults: 'test-results/junit.xml'
+                            junit allowEmptyResults: true, testResults: 'test-results/junit-client-app.xml'
                             archiveArtifacts artifacts: 'playwright-report-client-app/**', allowEmptyArchive: true
                         }
                     }
@@ -95,7 +96,7 @@ pipeline {
                     }
                     post {
                         always {
-                            junit allowEmptyResults: true, testResults: 'test-results/junit.xml'
+                            junit allowEmptyResults: true, testResults: 'test-results/junit-eventhub.xml'
                             archiveArtifacts artifacts: 'playwright-report-eventhub/**', allowEmptyArchive: true
                         }
                     }
