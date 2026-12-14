@@ -8,6 +8,19 @@
 # Read docs/DOCKER.md for the beginner guide.
 # =====================================================================
 
+
+
+# =====================================================================
+# Command	                                  What happens
+# docker compose up --build	                Runs Client and EventHub services concurrently
+# docker compose run --rm client-tests	    Runs only Client tests
+# docker compose run --rm eventhub-tests	  Runs only EventHub tests
+# docker compose run --rm all-tests	        Runs all tests in one container
+# docker compose down --remove-orphans	    Stops and removes Compose-managed containers and orphan containers
+# =====================================================================
+
+
+
 services: # Starts the list of containers this file will manage.
 
   # ---------- Group 1: Client app (Suites 1-4) ----------
