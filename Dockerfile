@@ -29,6 +29,8 @@ RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 # 5) Install the Chromium browser AND the Linux libraries it needs. This happens ONE time,
 #    while the image is built, never while the tests run.
 # Install all project libraries. Docker saves ("caches") this step so if you only edit a test later, it skips reinstalling libraries and builds much faster.
+# 
+# Downloads the Chromium browser and installs all the Linux system tools/libraries Chromium needs to work. If the install worked (&&), it deletes saved Linux package lists that are no longer needed (rm -rf ...), saving space in your final Docker image.
 RUN npx playwright install --with-deps chromium \
     && rm -rf /var/lib/apt/lists/*
 
