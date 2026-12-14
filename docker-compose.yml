@@ -8,11 +8,11 @@
 # Read docs/DOCKER.md for the beginner guide.
 # =====================================================================
 
-services:
+services: # Starts the list of containers this file will manage.
 
   # ---------- Group 1: Client app (Suites 1-4) ----------
-  client-tests:
-    build: .
+  client-tests:         # Name of 1st container service
+    build: .            # Build the Docker image using the Dockerfile in the current folder (.).
     image: playwright-framework
     init: true          # cleans up stray browser processes
     ipc: host           # gives Chromium enough shared memory (avoids random crashes)
@@ -21,7 +21,8 @@ services:
       PLAYWRIGHT_HTML_REPORT: playwright-report-client-app
       WORKERS: "2"
     volumes:
-      # The settings file from YOUR computer, shown read-only inside the container.
+      # The settings file from YOUR computer, shown read-only inside the container. 
+      # Mounts your local .env file into /app/.env inside the container as read-only (:ro) so the container cannot modify it.
       - ./.env:/app/.env:ro
       # Shared folders: results written inside the container appear on YOUR computer.
       - ./docker-output/client/test-results:/app/test-results

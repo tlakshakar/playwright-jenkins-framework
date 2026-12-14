@@ -1,0 +1,13 @@
+# Files that must NOT go into the image.
+# .env holds passwords. It is given to the container when it RUNS, never baked in.
+.env
+node_modules
+test-results
+playwright-report
+playwright-report-*
+blob-report
+all-blob-reports
+docker-output
+.git
+.gitignore
+*.md

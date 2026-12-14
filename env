@@ -1,0 +1,10 @@
+CLIENT_BASE_URL=https://rahulshettyacademy.com
+CLIENT_API_URL=https://rahulshettyacademy.com/api/ecom
+CLIENT_EMAIL=anshikaw@yahoo.com
+CLIENT_PASSWORD='Learning@830$3mK3'
+
+EVENTHUB_BASE_URL=https://eventhub.rahulshettyacademy.com
+EVENTHUB_API_URL=https://api.eventhub.rahulshettyacademy.com/api
+EVENTHUB_DISPLAY_NAME=Tony Stark
+EVENTHUB_EMAIL=tony.stark@qa.com
+EVENTHUB_PASSWORD='Learning@830$3mK3'

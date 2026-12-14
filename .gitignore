@@ -3,3 +3,4 @@ test-results/
 playwright-report/
 .env
 JenkinsCreds.txt
+docker-output/

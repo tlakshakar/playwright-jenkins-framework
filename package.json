@@ -1,5 +1,5 @@
 {
-  "name": "playwright-jenkins-framework",
+  "name": "playwright-oop-framework",
   "version": "1.0.0",
   "private": true,
   "description": "Playwright + TypeScript Page Object Model framework demonstrating OOP concepts",
@@ -17,7 +17,13 @@
     "test:ui": "playwright test --ui",
     "test:single-worker": "playwright test --workers=1",
     "report": "playwright show-report",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "docker:build": "docker compose build",
+    "docker:test": "docker compose up --build",
+    "docker:test:client": "docker compose run --rm client-tests",
+    "docker:test:eventhub": "docker compose run --rm eventhub-tests",
+    "docker:test:all": "docker compose run --rm all-tests",
+    "docker:clean": "docker compose down --remove-orphans"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",

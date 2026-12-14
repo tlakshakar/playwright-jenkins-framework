@@ -11,17 +11,23 @@ export default defineConfig({
   // Different files run in PARALLEL on different workers.
   // Reason: the Client app account has ONE shared cart, so the cart suite must not run its tests at the same time.
   fullyParallel: false,
-  workers: process.env.CI ? 2 : undefined,
+  // workers: process.env.CI ? 2 : undefined,
+  workers: process.env.WORKERS ? Number(process.env.WORKERS) : process.env.CI ? 2 : undefined,
   retries: process.env.CI ? 1 : 0,
   forbidOnly: !!process.env.CI,
 
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [
+    ['list'], 
+    ['html', { open: 'never' }], 
+    ['junit', { outputFile: 'test-results/junit.xml' }]
+  ],
 
   use: {
     actionTimeout: 15_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    headless: false
+    // Local run: visible browser. Docker and Jenkins set CI=true, so there it runs headless (no window).
+    headless: !!process.env.CI, // playwright.config.ts uses it for: retries, forbidOnly and headless (no browser window)
   },
 
   projects: [
